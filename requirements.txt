@@ -1,0 +1,2 @@
+requests >= 2.20.0
+backports.unittest_mock ; python_version<"3.0"
