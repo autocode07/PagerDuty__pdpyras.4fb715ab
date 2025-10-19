@@ -642,57 +642,7 @@ class EventsAPISession(PDSession):
 
     @property
     def auth_header(self):
-        return {}
-
-    def acknowledge(self, dedup_key):
-        """
-        Acknowledge an alert via Events API.
-
-        :param dedup_key:
-            The deduplication key of the alert to set to the acknowledged state.
-        """
-        return self.send_event('acknowledge', dedup_key=dedup_key)
-
-    def prepare_headers(self, method):
-        """Add user agent and content type headers for Events API requests."""
-        headers = deepcopy(self.headers)
-        headers.update({
-            'Content-Type': 'application/json',
-            'User-Agent': self.user_agent,
-        })
-        return headers
-
-    def resolve(self, dedup_key):
-        """
-        Resolve an alert via Events API.
-
-        :param dedup_key:
-            The deduplication key of the alert to resolve.
-        """
-        return self.send_event('resolve', dedup_key=dedup_key)
-
-    def send_event(self, action, dedup_key=None, **properties):
-        """
-        Send an event to the v2 Events API.
-
-        See: https://v2.developer.pagerduty.com/docs/send-an-event-events-api-v2
-
-        :param action:
-            The action to perform through the Events API: trigger, acknowledge
-            or resolve.
-        :param dedup_key:
-            The deduplication key; used for determining event uniqueness and
-            associating actions with existing incidents.
-        :param \*\*properties:
-            Additional properties to set, i.e. if ``action`` is ``trigger``
-            this would include ``payload``
-        :type action: str
-        :type dedup_key: str
-        :returns:
-            The deduplication key of the incident, if any.
-        """
-
-        actions = ('trigger', 'acknowledge', 'resolve')
+        return owledge', 'resolve')
         if action not in actions:
             raise ValueError("Event action must be one of: "+', '.join(actions))
 
@@ -778,7 +728,7 @@ class EventsAPISession(PDSession):
             event['links'] = links
         return self.send_event('trigger', dedup_key=dedup_key, **event)
 
-class APISession(PDSession):
+class APISession():
     """
     Reusable PagerDuty REST API session objects for making API requests.
 
@@ -1265,10 +1215,64 @@ class APISession(PDSession):
             whose value is the URL of the resource.
         :param \*\*kw:
             Keyword arguments to pass to ``requests.Session.put``
-        :returns:
-            Dictionary representation of the updated object
+    def rget(self, resource, **kw):
         """
-        return self.put(resource, **kw)
+        Retrieve a resource and return the encapsulated object in the response
+
+        :param resource:
+            The path/URL to which to send the request, or a dict object
+            representing an API resource that contains an item with key ``self``
+            whose value is the URL of the resource.
+        :param \\*\\*kw:
+            Keyword arguments to pass to ``requests.Session.rget``
+        :returns:
+            Dictionary representation of the object.
+        :type resource: str or dict
+        :rtype dict:
+        """
+        """TODO: Implement this function"""
+        pass
+            except PDClientError as e:
+                self.log.error("Failed to obtain subdomain; encountered error.")
+                self._subdomain = None
+                raise e
+        return self._subdomain
+
+    @property
+    def total_call_count(self):
+        """The total number of API calls made by this instance."""
+        return sum(self.api_call_counts.values())
+
+    @property
+    def total_call_time(self):
+        """The total time spent making API calls."""
+        return sum(self.api_time.values())
+
+    @property
+    def trunc_token(self):
+        """Truncated token for secure display/identification purposes."""
+        return last_4(self.api_key)
+
+class PDClientError(Exception):
+    """
+    General API errors base class.
+    """
+
+    response = None
+    """
+    The HTTP response object, if a response was successfully received.
+
+    In the case of network errors, this property will be None.
+    """
+
+    def __init__(self, message, response=None):
+        self.msg = message
+        self.response = response
+        super(PDClientError, self).__init__(message)
+ object
+        """
+        """TODO: Implement this function"""
+        pass
 
     @property
     def subdomain(self):
