@@ -127,7 +127,7 @@ def resource_envelope(method):
         resource = nodes[-2]
         multi_put = http_method == 'put' and nodes in VALID_MULTI_UPDATE_PATHS
         envelope_name_single = object_type(resource) # Usually the "type"
-        if is_index and http_method=='get' or multi_put:
+        if multi_put or is_index and http_method=='get':
             # Plural resource name, for index action (GET /<resource>), or for
             # multi-update (PUT /<resource>). In both cases, the response
             # (former) or request (latter) body is {<resource>:[<objects>]}
@@ -138,8 +138,8 @@ def resource_envelope(method):
             envelope_name = envelope_name_single
         # Validate the abbreviated (or full) request payload, and automatically
         # fill the gap for the implementer if some assumptions hold true:
-        if http_method in ('post', 'put') and 'json' in pass_kw and \
-                envelope_name not in pass_kw['json']:
+        if envelope_name not in pass_kw['json'] and \
+                http_method in ('post', 'put') and 'json' in pass_kw:
             pass_kw['json'] = {envelope_name: pass_kw['json']}
 
         r = raise_on_error(method(self, path, **pass_kw))
