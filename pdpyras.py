@@ -369,51 +369,6 @@ class PDSession(requests.Session):
 
     url = ""
 
-    def __init__(self, api_key, name=None):
-        """
-        Basic constructor for API sessions.
-
-        :param api_key:
-            The API credential to use.
-        :param name:
-            Identifying label for the session to use in log messages
-        """
-        self.parent = super(PDSession, self)
-        self.parent.__init__()
-        self.api_key = api_key
-        if isinstance(name, string_types) and name:
-            my_name = name
-        else:
-            my_name = self.trunc_key
-        self.log = logging.getLogger('pdpyras.%s(%s)'%(
-            self.__class__.__name__, my_name))
-        self.retry = {}
-
-    def after_set_api_key(self):
-        """
-        Setter hook for setting or updating the API key.
-
-        Child classes should implement this to perform additional steps.
-        """
-        pass
-
-    @property
-    def api_key(self):
-        """
-        API Key property getter.
-
-        Returns the _api_key attribute's value.
-        """
-        return self._api_key
-
-    @api_key.setter
-    def api_key(self, api_key):
-        if not (isinstance(api_key, string_types) and api_key):
-            raise ValueError("API credential must be a non-empty string.")
-        self._api_key = api_key
-        self.headers.update(self.auth_header)
-        self.after_set_api_key()
-
     @property
     def api_key_access(self):
         """
@@ -441,22 +396,6 @@ class PDSession(requests.Session):
                 self._api_key_access = 'user'
         return self._api_key_access
 
-    @property
-    def auth_header(self):
-        """
-        Generates the header with the API credential used for authentication.
-        """
-        raise NotImplementedError
-
-    def cooldown_factor(self):
-        return self.sleep_timer_base*(1+self.stagger_cooldown*random())
-
-    def postprocess(self, response):
-        """
-        Perform supplemental actions immediately after receiving a response.
-        """
-        pass
-
     def prepare_headers(self, method):
         """
         Append special additional per-request headers.
@@ -465,6 +404,100 @@ class PDSession(requests.Session):
             The HTTP method, in upper case.
         """
         return self.headers
+
+    def postprocess(self, response):
+        """
+        Perform supplemental actions immediately after receiving a response.
+        """
+        pass
+
+    def after_set_api_key(self):
+        """
+        Setter hook for setting or updating the API key.
+
+        Child classes should implement this to perform additional steps.
+        """
+        pass
+
+    def __init__(self, api_key, name=None):
+        """
+        Basic constructor for API sessions.
+
+        :param api_key:
+            The API credential to use.
+        :param name:
+            Identifying label for the session to use in log messages
+        """
+        self.parent = super(PDSession, self)
+        self.parent.__init__()
+        self.api_key = api_key
+        if isinstance(name, string_types) and name:
+            my_name = name
+        else:
+            my_name = self.trunc_key
+        self.log = logging.getLogger('pdpyras.%s(%s)'%(
+            self.__class__.__name__, my_name))
+        self.retry = {}
+
+    @property
+    def trunc_key(self):
+        """Truncated key for secure display/identification purposes."""
+        return last_4(self.api_key)
+
+    @property
+    def auth_header(self):
+        """
+        Generates the header with the API credential used for authentication.
+        """
+        raise NotImplementedError
+
+    @stagger_cooldown.setter
+    def stagger_cooldown(self, val):
+        if type(val) not in [float, int] or val<0:
+            raise ValueError("Cooldown randomization factor stagger_cooldown "
+                "must be a positive real number")
+        self._stagger_cooldown = val
+
+    def set_api_key(self, api_key):
+        """
+        (Deprecated) set the API key/token.
+
+        :param api_key:
+            The API key to use
+        :type api_key: str
+        """
+        raise DeprecationWarning("This method is deprecated. Please use the "
+            "object setter directly (i.e. session.api_key = <value>) or "
+            "implement the after_set_api_key method in a child class of "
+            "PDSession to define a hook that runs when the API credential is "
+            "changed.")
+        self.api_key = api_key
+
+    @property
+    def user_agent(self):
+        return 'pdpyras/%s python-requests/%s Python/%d.%d'%(
+            __version__,
+            requests.__version__,
+            sys.version_info.major,
+            sys.version_info.minor
+        )
+
+    @api_key.setter
+    def api_key(self, api_key):
+        if not (isinstance(api_key, string_types) and api_key):
+            raise ValueError("API credential must be a non-empty string.")
+        self._api_key = api_key
+        self.headers.update(self.auth_header)
+        self.after_set_api_key()
+
+    @property
+    def api_key(self):
+        """
+        API Key property getter.
+
+        Returns the _api_key attribute's value.
+        """
+        return self._api_key
 
     def request(self, method, url, **kwargs):
         """
@@ -556,20 +589,8 @@ class PDSession(requests.Session):
                 # All went according to plan.
                 return response
 
-    def set_api_key(self, api_key):
-        """
-        (Deprecated) set the API key/token.
-
-        :param api_key:
-            The API key to use
-        :type api_key: str
-        """
-        raise DeprecationWarning("This method is deprecated. Please use the "
-            "object setter directly (i.e. session.api_key = <value>) or "
-            "implement the after_set_api_key method in a child class of "
-            "PDSession to define a hook that runs when the API credential is "
-            "changed.")
-        self.api_key = api_key
+    def cooldown_factor(self):
+        return self.sleep_timer_base*(1+self.stagger_cooldown*random())
 
     @property
     def stagger_cooldown(self):
@@ -604,27 +625,6 @@ class PDSession(requests.Session):
             return self._stagger_cooldown
         else:
             return 0
-
-    @stagger_cooldown.setter
-    def stagger_cooldown(self, val):
-        if type(val) not in [float, int] or val<0:
-            raise ValueError("Cooldown randomization factor stagger_cooldown "
-                "must be a positive real number")
-        self._stagger_cooldown = val
-
-    @property
-    def trunc_key(self):
-        """Truncated key for secure display/identification purposes."""
-        return last_4(self.api_key)
-
-    @property
-    def user_agent(self):
-        return 'pdpyras/%s python-requests/%s Python/%d.%d'%(
-            __version__,
-            requests.__version__,
-            sys.version_info.major,
-            sys.version_info.minor
-        )
 
 class EventsAPISession(PDSession):
 
