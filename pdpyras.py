@@ -1048,12 +1048,6 @@ class APISession(PDSession):
                         "Cannot display a total count of this resource without "
                         "first retrieving all records.", path)
                 offset += data['limit']
-            for result in response[r_name]:
-                n += 1
-                # Call a callable object for each item, i.e. to print progress:
-                if hasattr(item_hook, '__call__'):
-                    item_hook(result, n, total_count)
-                yield result
 
     @auto_json
     def jget(self, path, **kw):
