@@ -1161,7 +1161,7 @@ class APISession(PDSession):
         self.log.debug("Request completed: #method=%s|#url=%s|#status=%d|"
             "#x_request_id=%s|#date=%s|#wall_time_s=%g", method, url, status,
             request_id, request_date, request_time)
-        if int(status/100) == 5:
+        if int(status / 100) == 5:
             self.log.error("PagerDuty API server error (%d)! "
                 "For additional diagnostics, contact PagerDuty support "
                 "and reference x_request_id=%s / date=%s",
