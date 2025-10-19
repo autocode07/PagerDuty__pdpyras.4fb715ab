@@ -626,7 +626,7 @@ class PDSession(requests.Session):
             sys.version_info.minor
         )
 
-class EventsAPISession(PDSession):
+class EventsAPISession():
 
     """
     Session class for submitting events to the PagerDuty v2 Events API.
