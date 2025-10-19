@@ -1195,8 +1195,17 @@ class APISession(PDSession):
         :type suffix: str
         :rtype: str
         """
-        my_suffix = "" if suffix is None else "#"+suffix
-        path_str = '/'.join(tokenize_url_path(path, baseurl=self.url))
+        # Tokenize the path to replace IDs with {id} placeholders
+        tokenized_nodes = tokenize_url_path(path, baseurl=self.url)
+    
+        # Join the tokenized nodes back into a path string
+        path_str = '/'.join(tokenized_nodes)
+    
+        # Create suffix string
+        my_suffix = ''
+        if suffix is not None:
+            my_suffix = ':' + str(suffix)
+    
         return '%s:%s'%(method.lower(), path_str)+my_suffix
 
     @resource_path
