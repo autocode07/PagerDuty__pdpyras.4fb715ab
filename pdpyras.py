@@ -187,8 +187,6 @@ def resource_path(method):
     """
     def call(self, resource, **kw):
         url = resource
-        if type(resource) is dict and 'self' in resource: # passing an object
-            url = resource['self']
         return method(self, url, **kw)
     return call
 
