@@ -505,20 +505,6 @@ class PDSession(requests.Session):
             my_url = self.url + "/" + url.lstrip('/')
         # Make the request (and repeat w/cooldown if the rate limit is reached):
         while True:
-            try:
-                response = self.parent.request(method, my_url, **req_kw)
-                self.postprocess(response)
-            except (HTTPError, PoolError, RequestException) as e:
-                network_attempts += 1
-                if network_attempts > self.max_network_attempts:
-                    raise PDClientError("Non-transient network error; exceeded "
-                        "maximum number of attempts (%d) to connect to the "
-                        "API"%self.max_network_attempts)
-                sleep_timer *= self.cooldown_factor()
-                self.log.debug("HTTP or network error: %s: %s; retrying in %g "
-                    "seconds.", e.__class__.__name__, e, sleep_timer)
-                time.sleep(sleep_timer)
-                continue
 
             status = response.status_code
             retry_logic = self.retry.get(status, 0)
