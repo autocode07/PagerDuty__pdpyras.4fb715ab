@@ -121,38 +121,8 @@ def resource_envelope(method):
     global VALID_MULTI_UPDATE_PATHS
     http_method = method.__name__.lstrip('r')
     def call(self, path, **kw):
-        pass_kw = deepcopy(kw) # Make a copy for modification
-        nodes = tokenize_url_path(path, baseurl=self.url)
-        is_index = nodes[-1] == '{index}'
-        resource = nodes[-2]
-        multi_put = http_method == 'put' and nodes in VALID_MULTI_UPDATE_PATHS
-        envelope_name_single = object_type(resource) # Usually the "type"
-        if is_index and http_method=='get' or multi_put:
-            # Plural resource name, for index action (GET /<resource>), or for
-            # multi-update (PUT /<resource>). In both cases, the response
-            # (former) or request (latter) body is {<resource>:[<objects>]}
-            envelope_name = resource
-        else:
-            # Individual resource create/read/update
-            # Body = {<singular-resource-type>: {<object>}}
-            envelope_name = envelope_name_single
-        # Validate the abbreviated (or full) request payload, and automatically
-        # fill the gap for the implementer if some assumptions hold true:
-        if http_method in ('post', 'put') and 'json' in pass_kw and \
-                envelope_name not in pass_kw['json']:
-            pass_kw['json'] = {envelope_name: pass_kw['json']}
-
-        r = raise_on_error(method(self, path, **pass_kw))
-        # Now let's try to unpack...
-        response_obj = try_decoding(r)
-        # Get the encapsulated object
-        if envelope_name not in response_obj:
-            raise PDClientError("Cannot extract object; expected top-level "
-                "property \"%s\", but could not find it in the response "
-                "schema. Response body=%s"%(envelope_name, r.text[:99]),
-                response=r)
-            return None
-        return response_obj[envelope_name]
+        """TODO: Implement this function"""
+        return self.request('POST', path, **kw)
     return call
 
 def resource_name(obj_type):
