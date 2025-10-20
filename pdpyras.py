@@ -264,9 +264,19 @@ def try_decoding(r):
     """
     try:
         return r.json()
-    except ValueError as e:
-        raise PDClientError("API responded with invalid JSON: "+r.text[:99],
-            response=r)
+    except ValueError:
+        # For Python 2/3 compatibility - ValueError is raised in older versions
+        # when JSON decoding fails
+        raise PDClientError(
+            "API responded with invalid JSON. Response body: %s" % r.text[:99],
+            response=r
+        )
+    except Exception as e:
+        # Catch any other JSON decoding errors
+        raise PDClientError(
+            "Failed to decode JSON response: %s. Response body: %s" % (str(e), r.text[:99]),
+            response=r
+        )
 
 ###############
 ### CLASSES ###
