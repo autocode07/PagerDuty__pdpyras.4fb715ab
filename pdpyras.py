@@ -855,10 +855,15 @@ class APISession(PDSession):
 
     @property
     def auth_header(self):
-        if self.auth_type in ('bearer', 'oauth2'):
-            return {"Authorization": "Bearer "+self.api_key}
+        """
+        Generates the header with the API credential used for authentication.
+        """
+        if self.auth_type == 'token':
+            return {'Authorization': 'Token token={}'.format(self.api_key)}
+        elif self.auth_type in ('bearer', 'oauth2'):
+            return {'Authorization': 'Bearer {}'.format(self.api_key)}
         else:
-            return {"Authorization": "Token token="+self.api_key}
+            return {}
 
     def dict_all(self, path, **kw):
         """
