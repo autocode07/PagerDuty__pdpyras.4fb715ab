@@ -118,42 +118,8 @@ def resource_envelope(method):
         but with "r" prepended.
     :returns: A callable object; the reformed method
     """
-    global VALID_MULTI_UPDATE_PATHS
-    http_method = method.__name__.lstrip('r')
-    def call(self, path, **kw):
-        pass_kw = deepcopy(kw) # Make a copy for modification
-        nodes = tokenize_url_path(path, baseurl=self.url)
-        is_index = nodes[-1] == '{index}'
-        resource = nodes[-2]
-        multi_put = http_method == 'put' and nodes in VALID_MULTI_UPDATE_PATHS
-        envelope_name_single = object_type(resource) # Usually the "type"
-        if is_index and http_method=='get' or multi_put:
-            # Plural resource name, for index action (GET /<resource>), or for
-            # multi-update (PUT /<resource>). In both cases, the response
-            # (former) or request (latter) body is {<resource>:[<objects>]}
-            envelope_name = resource
-        else:
-            # Individual resource create/read/update
-            # Body = {<singular-resource-type>: {<object>}}
-            envelope_name = envelope_name_single
-        # Validate the abbreviated (or full) request payload, and automatically
-        # fill the gap for the implementer if some assumptions hold true:
-        if http_method in ('post', 'put') and 'json' in pass_kw and \
-                envelope_name not in pass_kw['json']:
-            pass_kw['json'] = {envelope_name: pass_kw['json']}
-
-        r = raise_on_error(method(self, path, **pass_kw))
-        # Now let's try to unpack...
-        response_obj = try_decoding(r)
-        # Get the encapsulated object
-        if envelope_name not in response_obj:
-            raise PDClientError("Cannot extract object; expected top-level "
-                "property \"%s\", but could not find it in the response "
-                "schema. Response body=%s"%(envelope_name, r.text[:99]),
-                response=r)
-            return None
-        return response_obj[envelope_name]
-    return call
+    """TODO: Implement this function"""
+    pass
 
 def resource_name(obj_type):
     """
@@ -1224,14 +1190,15 @@ class APISession(PDSession):
             The path/URL to which to send the request, or a dict object
             representing an API resource that contains an item with key ``self``
             whose value is the URL of the resource.
-        :param \*\*kw:
+        :param \\*\\*kw:
             Keyword arguments to pass to ``requests.Session.rget``
         :returns:
             Dictionary representation of the object.
         :type resource: str or dict
         :rtype dict:
         """
-        return self.get(resource, **kw)
+        """TODO: Implement this function"""
+        pass
 
     @resource_envelope
     def rpost(self, path, **kw):
@@ -1263,6 +1230,62 @@ class APISession(PDSession):
             The path/URL to which to send the request, or a dict object
             representing an API resource that contains an item with key ``self``
             whose value is the URL of the resource.
+        :param \\*\\*kw:
+            Keyword arguments to pass to ``requests.Session.put``
+        :returns:
+            Dictionary representation of the updated object
+        """
+        return self.put(resource, **kw)
+
+    @property
+    def subdomain(self):
+        """
+        Subdomain of the PagerDuty account of the API access token.
+
+        :type: str or None
+        """
+        if not hasattr(self, '_subdomain') or self._subdomain is None:
+            try:
+                url = self.rget('users', params={'limit':1})[0]['html_url']
+                self._subdomain = url.split('/')[2].split('.')[0]
+            except PDClientError as e:
+                self.log.error("Failed to obtain subdomain; encountered error.")
+                self._subdomain = None
+                raise e
+        return self._subdomain
+
+    @property
+    def total_call_count(self):
+        """The total number of API calls made by this instance."""
+        return sum(self.api_call_counts.values())
+
+    @property
+    def total_call_time(self):
+        """The total time spent making API calls."""
+        return sum(self.api_time.values())
+
+    @property
+    def trunc_token(self):
+        """Truncated token for secure display/identification purposes."""
+        return last_4(self.api_key)
+
+class PDClientError(Exception):
+    """
+    General API errors base class.
+    """
+
+    response = None
+    """
+    The HTTP response object, if a response was successfully received.
+
+    In the case of network errors, this property will be None.
+    """
+
+    def __init__(self, message, response=None):
+        self.msg = message
+        self.response = response
+        super(PDClientError, self).__init__(message)
+ of the resource.
         :param \*\*kw:
             Keyword arguments to pass to ``requests.Session.put``
         :returns:
